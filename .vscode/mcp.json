@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "zekt": {
+      "type": "http",
+      "url": "https://fxdevzektapp.azurewebsites.net/api/mcp",
+      "headers": {
+        "Authorization": "Bearer zekt_5a95c421fb8d6a312a0436de814fe68ece81f5df25339d7c"
+      }
+    }
+  }
+}

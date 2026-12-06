@@ -63,6 +63,7 @@ jobs:
         id: zekt
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           event-type: 'zekt-local-repo-update-event'
           payload: ${{ steps.build-payload.outputs.payload }}
 

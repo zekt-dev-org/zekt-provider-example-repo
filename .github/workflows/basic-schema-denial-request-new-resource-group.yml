@@ -121,6 +121,7 @@ jobs:
         id: zekt
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           event-type: 'bad-schema-consumer-service-validation'
           payload: ${{ steps.build-payload.outputs.payload }}
 

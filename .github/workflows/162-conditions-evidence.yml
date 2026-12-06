@@ -45,6 +45,7 @@ jobs:
         id: orch
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           orchestrate: true
           wait: true
           # The conditions are GitHub expressions, unquoted, so Zekt receives JSON true or false.

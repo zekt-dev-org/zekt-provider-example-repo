@@ -58,6 +58,7 @@ jobs:
         id: orch
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           orchestrate: true
           wait: true                      # Block until completed | failed | timed_out
           payload: |

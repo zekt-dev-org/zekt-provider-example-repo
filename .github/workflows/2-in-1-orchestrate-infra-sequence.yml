@@ -58,6 +58,7 @@ jobs:
         id: orch-1
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           orchestrate: true
           wait: true                      # Block until completed | failed | timed_out
           payload: |
@@ -149,6 +150,7 @@ jobs:
         id: orch-2
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           orchestrate: true
           wait: true                      # Block until completed | failed | timed_out
           payload: |
@@ -224,6 +226,7 @@ jobs:
         id: orch-3
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           orchestrate: true
           wait: true                      # Block until completed | failed | timed_out
           payload: |

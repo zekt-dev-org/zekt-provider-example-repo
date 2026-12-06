@@ -88,6 +88,7 @@ jobs:
         id: zekt
         uses: zekt-dev-org/zekt-action@main
         with:
+          show-logo: 'true'
           event-type: 'service-new-subscription-request'
           payload: ${{ steps.build-payload.outputs.payload }}
 
