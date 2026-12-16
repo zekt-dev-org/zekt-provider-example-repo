@@ -266,14 +266,77 @@ jobs:
 
 
 
+
+
+
+
+
+
+
+
+      - name: Submit and wait - 4
+        id: orch-4
+        uses: zekt-dev-org/zekt-action@main
+        with:
+          show-logo: 'true'
+          orchestrate: true
+          wait: true                      # Block until completed | failed | timed_out
+          payload: |
+            {
+              "default_service_owner": "zekt-dev-org",
+              "services": [
+                {
+                  "step_id": "open-firewall-port",
+                  "service_slug": "open-firewall-port",
+                  "input": {
+                    "protocol": "TCP",
+                    "direction": "ingress",
+                    "portNumber": "1433"
+                  }
+                }
+              ]
+            }
+
+      - name: Process outputs from orchestrated services
+        shell: pwsh
+        run: |
+          # Pattern: steps.<orch-step-id>.outputs.step_<payload-step_id>_outputs_<field>
+
+          # --- Outputs from OCI create-keyvault ---
+          Write-Host ("Azure Container App - output properties:")
+          $openFirewallPortResult = '${{ steps.orch-4.outputs.step_open-firewall-port_outputs_result }}'
+
+          Write-Host ("Open Firewall Port result: " + $openFirewallPortResult)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
       - name: Confirmation
         run: |
           echo "✅ Event sent to Zekt successfully!"
           echo ""
           echo "📋 Summary:"
           echo "  - Event Type: service-new-infrastructure-sequence-request"
-          echo "  - Event ID: ${{ steps.orch-2.outputs.execution_id }}"
-          echo "  - Status: ${{ steps.orch-2.outputs.execution_status }}"
+          # echo "  - Event ID: ${{ steps.orch-4.outputs.execution_id }}"
+          # echo "  - Status: ${{ steps.orch-4.outputs.execution_status }}"
           echo "  - Workflow Run: ${{ github.run_id }}"
           echo "  - Repository: ${{ github.repository }}"
           echo "  - Triggered by: ${{ github.actor }}"
