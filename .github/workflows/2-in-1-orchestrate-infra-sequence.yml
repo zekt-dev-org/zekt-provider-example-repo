@@ -262,18 +262,6 @@ jobs:
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
       - name: Submit and wait - 4
         id: orch-4
         uses: zekt-dev-org/zekt-action@main
@@ -303,10 +291,13 @@ jobs:
           # Pattern: steps.<orch-step-id>.outputs.step_<payload-step_id>_outputs_<field>
 
           # --- Outputs from OCI create-keyvault ---
-          Write-Host ("Azure Container App - output properties:")
-          $openFirewallPortResult = '${{ steps.orch-4.outputs.step_open-firewall-port_outputs_result }}'
-
-          Write-Host ("Open Firewall Port result: " + $openFirewallPortResult)
+          Write-Host ("Open Firewall Port - output properties:")
+          $openFirewallProtocol = '${{ steps.orch-4.outputs.step_open-firewall-port-protocol_outputs }}'
+          $openFirewallDirection = '${{ steps.orch-4.outputs.step_open-firewall-port-direction_outputs }}'
+          $openFirewallPortNumber = '${{ steps.orch-4.outputs.step_open-firewall-port-portNumber_outputs }}'
+          Write-Host ("Open Firewall Port protocol: " + $openFirewallProtocol)
+          Write-Host ("Open Firewall Port direction: " + $openFirewallDirection)
+          Write-Host ("Open Firewall Port port number: " + $openFirewallPortNumber)
 
 
 
