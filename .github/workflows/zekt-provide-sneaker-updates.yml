@@ -74,9 +74,9 @@ jobs:
               workflowRunId = "${{ github.run_id }}"
               update_date = $env:UPDATE_DATE
               recommended_retail_price = $env:RECOMMENDED_RETAIL_PRICE
-              isPublic = $env:IS_PUBLIC
-              isLimitedEdition = $env:IS_LIMITED_EDITION
-              isPushedToMarket = $env:IS_PUSHED_TO_MARKET
+              isPublic = [System.Convert]::ToBoolean($env:IS_PUBLIC)
+              isLimitedEdition = [System.Convert]::ToBoolean($env:IS_LIMITED_EDITION)
+              isPushedToMarket = [System.Convert]::ToBoolean($env:IS_PUSHED_TO_MARKET)
               sender = "${{ github.actor }}"
           }
           
