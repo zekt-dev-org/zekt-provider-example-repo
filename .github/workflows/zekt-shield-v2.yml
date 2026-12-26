@@ -9,6 +9,10 @@
 # version 2 on its Shield page in Zekt. If one has not, the send step fails, names it, and sends no payload.
 # Zekt may still send subscribers a zekt-workflow-completed event for that failed run, without the payload.
 #
+# shield-key-pins names the only key the payload may be encrypted for, per consumer. If Zekt answers another key for a
+# pinned consumer, the send step fails and sends no payload. After a consumer replaces its key, take the new fingerprint
+# from the consumer, not from this workflow's log: the pin guards against the party that serves the key.
+#
 # This repository is public, and so are its logs and the default values below: use dummy values only.
 name: Zekt Shield v2
 
@@ -81,6 +85,8 @@ jobs:
           payload: ${{ steps.build-payload.outputs.payload }}
           shield: true
           shield-envelope-version: '2'
+          shield-key-pins: |
+            cust-000003=SHA256:B7:A4:7A:D3:6A:1F:58:E2:42:AD:C1:D9:39:0D:C2:F5:B0:33:EF:F4:4B:40:CA:48:70:2A:30:5E:1B:1A:99:EA
 
       # Fails while reading its inputs, so nothing is sent. Keep it after the real send: Zekt keeps one event per run.
       - name: Negative check - unknown envelope version is refused
@@ -121,6 +127,7 @@ jobs:
           Write-Host ""
           Write-Host "Check in the send step's log:"
           Write-Host "  - 'Shield envelope version: 2'"
+          Write-Host "  - the key fingerprint of the pinned consumer ends with '(pinned)'"
           Write-Host ""
           Write-Host "Check in Zekt, under Provider > Delivery Status:"
           Write-Host "  - the delivery shows the Shield badge with v2"
