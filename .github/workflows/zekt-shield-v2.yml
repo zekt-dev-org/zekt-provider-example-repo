@@ -75,7 +75,7 @@ jobs:
 
       - name: Send event to Zekt with Shield v2
         id: zekt
-        uses: zekt-dev-org/zekt-action@v3.9.4   # older versions ignore shield-envelope-version and send v1
+        uses: zekt-dev-org/zekt-action@main
         with:
           event-type: ${{ env.EVENT_TYPE }}
           payload: ${{ steps.build-payload.outputs.payload }}
@@ -86,7 +86,7 @@ jobs:
       - name: Negative check - unknown envelope version is refused
         id: negative
         continue-on-error: true
-        uses: zekt-dev-org/zekt-action@v3.9.4
+        uses: zekt-dev-org/zekt-action@main
         with:
           event-type: ${{ env.EVENT_TYPE }}
           payload: '{}'
