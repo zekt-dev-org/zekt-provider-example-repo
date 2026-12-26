@@ -1,0 +1,136 @@
+# .github/workflows/zekt-shield-v2.yml
+#
+# Sends one Shield-encrypted event with envelope VERSION 2.
+#
+# Version 2 encrypts like version 1, and also binds the envelope to its event type and workflow run: both are
+# authenticated with the payload ("aad"), so an envelope copied into another event is refused by the decrypt step.
+#
+# shield-envelope-version '2' never falls back to version 1. Every subscribed consumer with a key must have turned on
+# version 2 on its Shield page in Zekt. If one has not, the send step fails, names it, and sends no payload.
+# Zekt may still send subscribers a zekt-workflow-completed event for that failed run, without the payload.
+#
+# This repository is public, and so are its logs and the default values below: use dummy values only.
+name: Zekt Shield v2
+
+on:
+  workflow_dispatch:
+    inputs:
+      secureParam1:
+        description: 'First value to secure with Shield v2 (dummy values only, never a real secret)'
+        required: true
+        default: 'shield-v2-secure-value-1'
+        type: string
+      secureParam2:
+        description: 'Second value to secure with Shield v2 (dummy values only, never a real secret)'
+        required: true
+        default: 'shield-v2-secure-value-2'
+        type: string
+
+permissions:
+  id-token: write   # Required for OIDC authentication
+
+env:
+  EVENT_TYPE: zekt-shield-v2-event
+
+jobs:
+  send-shield-v2:
+    name: Send Shield v2 event to Zekt
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Build JSON payload
+        id: build-payload
+        shell: pwsh
+        run: |
+          # Read the inputs from the event file. An env: block or an expression would print them in the log
+          # before they can be masked.
+          $inputs = (Get-Content -Path $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json).inputs
+
+          foreach ($name in 'secureParam1', 'secureParam2') {
+              $value = $inputs.$name
+              if ([string]::IsNullOrWhiteSpace($value)) {
+                  throw "Input $name is empty"
+              }
+              # Mask the value as typed, and as it looks inside the JSON payload
+              $jsonValue = ($value | ConvertTo-Json -Compress) -replace '^"|"$', ''
+              foreach ($secret in @($value, $jsonValue) | Select-Object -Unique) {
+                  Write-Host "::add-mask::$($secret.Replace('%', '%25'))"
+              }
+          }
+
+          $payload = [ordered]@{
+              shieldTest    = 'v2'
+              timestamp     = (Get-Date).ToUniversalTime().ToString('o')
+              workflowRunId = $env:GITHUB_RUN_ID
+              repository    = $env:GITHUB_REPOSITORY
+              secureParam1  = $inputs.secureParam1
+              secureParam2  = $inputs.secureParam2
+          }
+          $jsonPayload = $payload | ConvertTo-Json -Compress
+
+          # Name the fields only: the payload itself never belongs in the log
+          Write-Host "Payload built with fields: $($payload.Keys -join ', ')"
+
+          "payload=$jsonPayload" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Send event to Zekt with Shield v2
+        id: zekt
+        uses: zekt-dev-org/zekt-action@v3.9.4   # older versions ignore shield-envelope-version and send v1
+        with:
+          event-type: ${{ env.EVENT_TYPE }}
+          payload: ${{ steps.build-payload.outputs.payload }}
+          shield: true
+          shield-envelope-version: '2'
+
+      # Fails while reading its inputs, so nothing is sent. Keep it after the real send: Zekt keeps one event per run.
+      - name: Negative check - unknown envelope version is refused
+        id: negative
+        continue-on-error: true
+        uses: zekt-dev-org/zekt-action@v3.9.4
+        with:
+          event-type: ${{ env.EVENT_TYPE }}
+          payload: '{}'
+          shield: true
+          shield-envelope-version: '3'
+
+      - name: Validate Shield v2 result
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          ZEKT_STATUS: ${{ steps.zekt.outputs.status }}
+          ZEKT_EVENT_ID: ${{ steps.zekt.outputs.event-id }}
+          NEGATIVE_OUTCOME: ${{ steps.negative.outcome }}
+        run: |
+          if ($env:ZEKT_STATUS -ne 'success' -or -not $env:ZEKT_EVENT_ID) {
+              Write-Host "::error::Shield v2 event was not sent (status: '$env:ZEKT_STATUS'). If the send step names consumers that have not declared version 2, each of them must turn it on on its Shield page in Zekt."
+              exit 1
+          }
+          if ($env:NEGATIVE_OUTCOME -ne 'failure') {
+              Write-Host "::error::Envelope version 3 should have been refused, but that step's outcome was '$env:NEGATIVE_OUTCOME'."
+              exit 1
+          }
+
+          # What the envelope is bound to: this key order, no whitespace, UTF-8
+          $binding = [ordered]@{ eventType = $env:EVENT_TYPE; workflowRunId = $env:GITHUB_RUN_ID } | ConvertTo-Json -Compress
+          $expectedAad = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($binding))
+
+          Write-Host "Shield v2 event sent."
+          Write-Host "  Event type: $env:EVENT_TYPE"
+          Write-Host "  Event ID:   $env:ZEKT_EVENT_ID"
+          Write-Host "  Bound to:   $binding"
+          Write-Host ""
+          Write-Host "Check in the send step's log:"
+          Write-Host "  - 'Shield envelope version: 2'"
+          Write-Host ""
+          Write-Host "Check in Zekt, under Provider > Delivery Status:"
+          Write-Host "  - the delivery shows the Shield badge with v2"
+          Write-Host ""
+          Write-Host "Check in the consumer's workflow run (envelope: github.event.client_payload.zekt.payload):"
+          Write-Host "  - the received payload has type 'zekt-shield-envelope' and version 2"
+          Write-Host "  - its 'aad' field is $expectedAad"
+          Write-Host "  - decoded, the aad matches github.event.action and client_payload.workflow_run.id"
+          Write-Host "  - neither secured value is readable before decryption"
+          Write-Host "  - after decryption, secureParam1 and secureParam2 equal the values sent"
+          Write-Host "  - decryption fails if the envelope's aad is changed"
+          Write-Host "  - the decrypt step refuses the envelope if it arrives as another event type or run"
+          Write-Host "    (compare the run id as a string: it is a number in client_payload.workflow_run.id)"
